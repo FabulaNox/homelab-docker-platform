@@ -1,0 +1,11 @@
+# Runtime + secrets - never commit
+.env
+compose/tier0/config/
+compose/tier1/apps/site/
+compose/tier1/gitlab/data/
+compose/tier1/gitlab/runner/
+compose/tier1/gitlab/runner-external/
+
+__pycache__/
+*.pyc
+.DS_Store

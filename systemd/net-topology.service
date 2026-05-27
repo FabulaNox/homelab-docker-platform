@@ -1,0 +1,13 @@
+[Unit]
+Description=Network topology setup (loopback aliases, resolv.conf pin, render dynamic.yml)
+After=network-pre.target
+Wants=network-pre.target
+Before=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/net-topology-setup.sh
+
+[Install]
+WantedBy=multi-user.target

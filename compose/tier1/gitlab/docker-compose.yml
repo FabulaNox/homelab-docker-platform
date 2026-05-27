@@ -1,0 +1,64 @@
+services:
+  gitlab:
+    image: gitlab/gitlab-ce:latest
+    container_name: gitlab
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+    ports:
+      - "127.0.0.1:9090:80"
+      - "127.0.0.1:9091:443"
+      - "127.0.0.1:9092:2222"   # see the "SSH on a non-22 port" note in the README
+    volumes:
+      - './data/config:/etc/gitlab'
+      - './data/logs:/var/log/gitlab'
+      - './data/data:/var/opt/gitlab'
+    stop_grace_period: 2m
+    shm_size: '256m'
+    networks:
+      gitlab_net:
+        ipv4_address: 203.0.113.130
+        aliases:
+          - gitlab.example.com
+
+  # Internal runner: no egress / DNS-gapped - runs untrusted check jobs.
+  gitlab-runner:
+    image: gitlab-runner-custom:latest
+    container_name: gitlab-runner
+    restart: unless-stopped
+    volumes:
+      - ./runner:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      gitlab_net:
+        ipv4_address: 203.0.113.131
+    depends_on: [gitlab]
+
+  # External runner: same image, but with DNS so it can resolve the publish
+  # target. Runs ONLY jobs tagged `external`. The internal/external split is by
+  # GitLab runner tag, so the one credentialed publish step is the only thing
+  # that ever has egress.
+  gitlab-runner-external:
+    image: gitlab-runner-custom:latest
+    container_name: gitlab-runner-external
+    restart: unless-stopped
+    volumes:
+      - ./runner-external:/etc/gitlab-runner
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      gitlab_net:
+        ipv4_address: 203.0.113.132
+    dns:
+      - 1.1.1.1
+      - 8.8.8.8
+    depends_on: [gitlab]
+
+networks:
+  gitlab_net:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 203.0.113.128/25
+          gateway: 203.0.113.129

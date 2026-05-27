@@ -1,0 +1,64 @@
+# Traefik dynamic config - rendered from this template by net-topology-setup.sh
+# (envsubst fills the per-tier service IPs). Shows the pattern, not every route.
+
+http:
+
+  # === Middlewares ===
+  middlewares:
+    # Fence sensitive services to LAN + VPN ranges, even though the proxy is
+    # internet-adjacent. Anything from the open internet gets 403.
+    lan-vpn-only:
+      ipAllowList:
+        sourceRange:
+          - "192.0.2.0/24"        # management LAN
+          - "198.51.100.0/24"     # VPN clients
+          - "127.0.0.1/32"
+
+  # === Routers ===
+  routers:
+
+    # Public site - reachable by anyone (it is published via an outbound tunnel).
+    site:
+      rule: "Host(`example.com`)"
+      entryPoints: [websecure]
+      service: site
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "example.com"
+            sans: ["*.example.com"]
+
+    # Forge - same proxy, but fenced to LAN/VPN by the allowlist middleware.
+    gitlab:
+      rule: "Host(`gitlab.example.com`)"
+      entryPoints: [websecure]
+      middlewares: [lan-vpn-only]
+      service: gitlab
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "example.com"
+            sans: ["*.example.com"]
+
+    dashboard:
+      rule: "Host(`traefik.example.com`)"
+      entryPoints: [websecure]
+      middlewares: [lan-vpn-only]
+      service: api@internal
+      tls:
+        certResolver: letsencrypt
+        domains:
+          - main: "example.com"
+            sans: ["*.example.com"]
+
+  # === Services ===
+  services:
+    site:
+      loadBalancer:
+        servers:
+          - url: "http://${CV_SITE_IP}:80"
+
+    gitlab:
+      loadBalancer:
+        servers:
+          - url: "http://${GITLAB_WEB_IP}:80"

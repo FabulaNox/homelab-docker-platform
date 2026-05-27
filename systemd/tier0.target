@@ -1,0 +1,9 @@
+[Unit]
+Description=Tier 0 ready (ingress is up)
+# The glue: tier 1 units depend on this target, which pulls in tier 0. Keeping
+# it a separate target means "tier 0 is up" is an explicit, depend-on-able state.
+Requires=docker-tier0.service
+After=docker-tier0.service
+
+[Install]
+WantedBy=multi-user.target
