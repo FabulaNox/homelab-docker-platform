@@ -1,6 +1,6 @@
 <div align="center">
 
-# homelab-docker-platform
+# NoxLab Docker infrastructure
 
 **A tiered Docker platform for a single host - boot-ordered by systemd, self-healing on start, behind one hardened reverse proxy.**
 
